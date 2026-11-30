@@ -116,7 +116,7 @@ export default function MovimientosPage() {
   }
 
   const TIPOS_PRODUCTO = ['herbicida', 'fungicida', 'insecticida', 'acaricida', 'curasemilla', 'coadyuvante', 'otro']
-  const UNIDADES_PRODUCTO = ['L', 'kg', 'cc', 'g', 'u']
+  const UNIDADES_PRODUCTO = ['L', 'kg', 'cc', 'g', 'u', 'caja']
 
   async function handleGuardarNuevoProducto() {
     if (!nuevoProducto.nombre || !nuevoProducto.tipo) return

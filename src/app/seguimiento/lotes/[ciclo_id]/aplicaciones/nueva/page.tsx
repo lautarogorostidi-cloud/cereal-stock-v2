@@ -435,6 +435,7 @@ export default function NuevaAplicacionPage() {
                       <option value="kg">kg</option>
                       <option value="cc">cc</option>
                       <option value="g">g</option>
+                      <option value="caja">caja</option>
                     </select>
                   </div>
                   <div>
