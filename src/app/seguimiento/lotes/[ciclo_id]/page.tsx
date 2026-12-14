@@ -295,6 +295,15 @@ export default function FichaCicloPage() {
     cargar()
   }
 
+  async function handleBorrarFertilizacion(id: number) {
+    if (!confirm('¿Borrar esta fertilización? Esto también va a devolver el stock descontado en Fertilizantes.')) return
+    setDeletingId(id)
+    // Al borrar la fertilización, el movimiento de stock asociado se elimina solo (ON DELETE CASCADE).
+    await supabase.from('sa_fertilizaciones').delete().eq('id', id)
+    setDeletingId(null)
+    cargar()
+  }
+
   async function handleBorrarSiembra() {
     if (!confirm('¿Borrar los datos de siembra de este ciclo?')) return
     await supabase.from('sa_siembras').delete().eq('ciclo_id', Number(ciclo_id))
@@ -664,6 +673,7 @@ export default function FichaCicloPage() {
                   <th className="text-right px-4 py-2 font-semibold text-campo-700">Sup. (ha)</th>
                   <th className="text-right px-4 py-2 font-semibold text-campo-700">Insumo USD/ha</th>
                   <th className="text-right px-4 py-2 font-semibold text-campo-700">Serv. USD/ha</th>
+                  <th className="text-center px-4 py-2 font-semibold text-campo-700">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -675,6 +685,16 @@ export default function FichaCicloPage() {
                     <td className="px-4 py-2 text-right text-campo-700">{fmt(f.superficie_ha)}</td>
                     <td className="px-4 py-2 text-right text-campo-700">{fmt(f.costo_usd_ha, 2)}</td>
                     <td className="px-4 py-2 text-right text-campo-700">{fmt(f.costo_servicio_usd_ha, 2)}</td>
+                    <td className="px-4 py-2 text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <Link href={`/seguimiento/lotes/${ciclo_id}/fertilizaciones?editar=${f.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-lime-700 hover:text-lime-600 font-medium">
+                          Editar
+                        </Link>
+                        <button onClick={() => handleBorrarFertilizacion(f.id)} disabled={deletingId === f.id} className="text-xs text-red-400 hover:text-red-600 font-medium disabled:opacity-50">
+                          {deletingId === f.id ? '...' : 'Borrar'}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

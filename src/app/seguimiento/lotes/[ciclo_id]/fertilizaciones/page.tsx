@@ -89,6 +89,12 @@ export default function NuevaFertilizacionPage() {
     setCatalogoFertilizantes((catalogoData ?? []) as any)
     const supDefault = cicloData?.sup_sembrada ?? cicloData?.hectareas ?? 0
     setForm(f => ({ ...f, superficie_ha: supDefault.toString() }))
+    // Si se llega con ?editar=ID (botón Editar del lote), abrir esa fertilización en modo edición
+    const editarParam = new URLSearchParams(window.location.search).get('editar')
+    if (editarParam) {
+      const aEditar = (fertData ?? []).find((x: any) => String(x.id) === editarParam)
+      if (aEditar) editarFert(aEditar as Fertilizacion)
+    }
     setLoading(false)
   }
 
