@@ -85,7 +85,8 @@ export default function RentabilidadCamionPage() {
       tnProp: sum(propios, 'tn'), tnTerc: sum(terceros, 'tn'),
       ingProp, ingTerc, ingresos, chofer, comb, litros, otros, resultado,
       margen: ingresos > 0 ? (resultado / ingresos) * 100 : 0,
-      combPorTn: tn > 0 ? comb / tn : 0,
+      litrosPorTn: tn > 0 ? litros / tn : 0,
+      litrosPor100km: km > 0 ? (litros / km) * 100 : 0,
       resPorTn: tn > 0 ? resultado / tn : 0,
     }
   }, [v, c])
@@ -180,7 +181,7 @@ export default function RentabilidadCamionPage() {
         <Kpi label="Resultado" value={fmtUsd(r.resultado)} sub={`Margen ${fmtNum(r.margen, 1)}% · USD ${fmtNum(r.resPorTn, 2)}/tn`} tono={r.resultado < 0 ? 'mal' : r.ingresos > 0 ? 'ok' : undefined} />
         <Kpi label="Ingresos por flete" value={fmtUsd(r.ingresos)} sub={`Propios ${fmtUsd(r.ingProp)} · Terceros ${fmtUsd(r.ingTerc)}`} />
         <Kpi label="Viajes" value={String(r.viajes)} sub={`${r.nProp} propios · ${r.nTerc} terceros · ${fmtNum(r.tn, 1)} tn`} />
-        <Kpi label="Combustible" value={fmtUsd(r.comb)} sub={r.nComb === 0 ? 'Sin cargas en el período' : `${fmtNum(r.litros, 0)} L${r.litros > 0 ? ` · USD ${fmtNum(r.comb / r.litros, 2)}/L` : ''}`} />
+        <Kpi label="Combustible" value={fmtUsd(r.comb)} sub={r.nComb === 0 ? 'Sin cargas en el período' : `${fmtNum(r.litros, 0)} L cargados${r.litrosPor100km > 0 ? ` · ${fmtNum(r.litrosPor100km, 1)} L/100 km` : ''}`} />
         <Kpi label="Gastos generales" value={fmtUsd(r.otros)} sub={r.nOtros === 0 ? 'Sin gastos cargados' : `${r.nOtros} ${r.nOtros === 1 ? 'gasto cargado' : 'gastos cargados'}`} />
         <Kpi label="Toneladas transportadas" value={`${fmtNum(r.tn, 1)} tn`} sub={r.tn > 0 ? `Propios ${fmtNum(r.tnProp, 1)} · Terceros ${fmtNum(r.tnTerc, 1)} · ${fmtNum(r.tn / Math.max(1, r.viajes), 1)} tn por viaje` : 'Sin toneladas en el período'} />
       </div>
@@ -210,11 +211,21 @@ export default function RentabilidadCamionPage() {
           <div className="p-5 grid grid-cols-2 gap-4">
             <div><div className="text-xs text-campo-500 uppercase tracking-wider">Gastado</div><div className="text-lg font-bold">{fmtUsd(r.comb)}</div></div>
             <div><div className="text-xs text-campo-500 uppercase tracking-wider">Litros cargados</div><div className="text-lg font-bold">{fmtNum(r.litros, 0)} L</div></div>
-            <div><div className="text-xs text-campo-500 uppercase tracking-wider">Precio medio</div><div className="text-lg font-bold">{r.litros > 0 ? `USD ${fmtNum(r.comb / r.litros, 2)}/L` : '—'}</div></div>
-            <div><div className="text-xs text-campo-500 uppercase tracking-wider">Por tonelada transportada</div><div className="text-lg font-bold">{r.tn > 0 ? `USD ${fmtNum(r.combPorTn, 2)}/tn` : '—'}</div></div>
+            <div>
+              <div className="text-xs text-campo-500 uppercase tracking-wider">Litros por tonelada</div>
+              <div className="text-lg font-bold">{r.tn > 0 && r.litros > 0 ? `${fmtNum(r.litrosPorTn, 2)} L/tn` : '—'}</div>
+              <div className="text-xs text-campo-400 mt-0.5">{fmtNum(r.tn, 1)} tn transportadas</div>
+            </div>
+            <div>
+              <div className="text-xs text-campo-500 uppercase tracking-wider">Consumo cada 100 km</div>
+              <div className="text-lg font-bold">{r.km > 0 && r.litros > 0 ? `${fmtNum(r.litrosPor100km, 1)} L/100 km` : '—'}</div>
+              <div className="text-xs text-campo-400 mt-0.5">
+                {r.km > 0 ? `${fmtNum(r.km, 0)} km de viajes${r.litros > 0 ? ` · ≈ ${fmtNum(r.litrosPor100km / 2, 1)} L/100 km con ida y vuelta` : ''}` : 'Sin km en el período'}
+              </div>
+            </div>
             <div className="col-span-2 text-xs text-campo-400">
-              El combustible se carga acumulado y no se asigna a cada viaje; por eso acá se mide contra las toneladas del período.
-              Para ver cómo rinde, compará períodos largos (trimestre o año).
+              El combustible se carga acumulado y no se asigna a cada viaje; por eso acá se mide contra las toneladas y los km del período.
+              Los km son los del viaje cargado (solo ida). Para ver cómo rinde, compará períodos largos (trimestre o año).
             </div>
           </div>
         </div>
