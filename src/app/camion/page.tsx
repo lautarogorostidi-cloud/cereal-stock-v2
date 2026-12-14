@@ -220,12 +220,12 @@ export default function RentabilidadCamionPage() {
               <div className="text-xs text-campo-500 uppercase tracking-wider">Consumo cada 100 km</div>
               <div className="text-lg font-bold">{r.km > 0 && r.litros > 0 ? `${fmtNum(r.litrosPor100km, 1)} L/100 km` : '—'}</div>
               <div className="text-xs text-campo-400 mt-0.5">
-                {r.km > 0 ? `${fmtNum(r.km, 0)} km de viajes${r.litros > 0 ? ` · ≈ ${fmtNum(r.litrosPor100km / 2, 1)} L/100 km con ida y vuelta` : ''}` : 'Sin km en el período'}
+                {r.km > 0 ? `${fmtNum(r.km, 0)} km de viajes cargados` : 'Sin km en el período'}
               </div>
             </div>
             <div className="col-span-2 text-xs text-campo-400">
               El combustible se carga acumulado y no se asigna a cada viaje; por eso acá se mide contra las toneladas y los km del período.
-              Los km son los del viaje cargado (solo ida). Para ver cómo rinde, compará períodos largos (trimestre o año).
+              Los km son los de los viajes cargados (no incluyen vueltas en vacío ni desvíos). Para ver cómo rinde, compará períodos largos (trimestre o año).
             </div>
           </div>
         </div>
