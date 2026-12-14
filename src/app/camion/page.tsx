@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/fetchAll'
 import {
   ViajeCamion, CostoCamion, CATEGORIAS_COSTO, etiquetaCategoria,
-  fmtUsd, fmtNum, claveMes, claveTrimestre, etiquetaClave, MESES, n, INICIO_REGISTRO,
+  fmtUsd, fmtNum, fmtFecha, claveMes, claveTrimestre, etiquetaClave, MESES, n, INICIO_REGISTRO,
 } from '@/lib/camion'
 
 type Periodo = 'mes' | 'trimestre' | 'anio' | 'todo' | 'custom'
@@ -90,6 +90,19 @@ export default function RentabilidadCamionPage() {
       resPorTn: tn > 0 ? resultado / tn : 0,
     }
   }, [v, c])
+
+  // Promedio histórico de consumo: solo cargas reales (sin estimados), desde la primera carga real
+  // hasta el último viaje cargado, para que cargas recientes sin viajes todavía no inflen el promedio.
+  const hist = useMemo(() => {
+    const esEstimado = (x: CostoCamion) => /estimad/i.test(`${x.descripcion ?? ''} ${x.observaciones ?? ''}`)
+    const reales = costos.filter(x => x.categoria === 'combustible' && !esEstimado(x) && n(x.litros) > 0)
+    if (reales.length === 0 || viajes.length === 0) return null
+    const desdeH = reales.reduce((m, x) => (x.fecha < m ? x.fecha : m), reales[0].fecha)
+    const hastaH = viajes.reduce((m, x) => (x.fecha > m ? x.fecha : m), viajes[0].fecha)
+    const litrosH = reales.filter(x => x.fecha >= desdeH && x.fecha <= hastaH).reduce((a, x) => a + n(x.litros), 0)
+    const kmH = viajes.filter(x => x.fecha >= desdeH && x.fecha <= hastaH).reduce((a, x) => a + n(x.km), 0)
+    return kmH > 0 && litrosH > 0 ? { desdeH, hastaH, litrosH, kmH, l100: (litrosH / kmH) * 100 } : null
+  }, [costos, viajes])
 
   const porCategoria = useMemo(() => {
     const m: Record<string, number> = {}
@@ -209,7 +222,6 @@ export default function RentabilidadCamionPage() {
         <div className="card p-0 overflow-hidden">
           <div className="px-5 py-4 border-b border-campo-100 font-semibold text-campo-900">Combustible del período</div>
           <div className="p-5 grid grid-cols-2 gap-4">
-            <div><div className="text-xs text-campo-500 uppercase tracking-wider">Gastado</div><div className="text-lg font-bold">{fmtUsd(r.comb)}</div></div>
             <div><div className="text-xs text-campo-500 uppercase tracking-wider">Litros cargados</div><div className="text-lg font-bold">{fmtNum(r.litros, 0)} L</div></div>
             <div>
               <div className="text-xs text-campo-500 uppercase tracking-wider">Litros por tonelada</div>
@@ -221,6 +233,13 @@ export default function RentabilidadCamionPage() {
               <div className="text-lg font-bold">{r.km > 0 && r.litros > 0 ? `${fmtNum(r.litrosPor100km, 1)} L/100 km` : '—'}</div>
               <div className="text-xs text-campo-400 mt-0.5">
                 {r.km > 0 ? `${fmtNum(r.km, 0)} km de viajes cargados` : 'Sin km en el período'}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-campo-500 uppercase tracking-wider">Promedio histórico</div>
+              <div className="text-lg font-bold">{hist ? `${fmtNum(hist.l100, 1)} L/100 km` : '—'}</div>
+              <div className="text-xs text-campo-400 mt-0.5">
+                {hist ? `${fmtNum(hist.litrosH, 0)} L en ${fmtNum(hist.kmH, 0)} km · ${fmtFecha(hist.desdeH)} al ${fmtFecha(hist.hastaH)}, solo combustible real` : 'Sin datos suficientes'}
               </div>
             </div>
             <div className="col-span-2 text-xs text-campo-400">
