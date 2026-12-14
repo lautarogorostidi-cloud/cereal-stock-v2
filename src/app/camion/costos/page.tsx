@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/fetchAll'
 import { CATEGORIAS_COSTO, CostoCamion, etiquetaCategoria, fmtUsd, fmtNum, fmtFecha, hoy, n } from '@/lib/camion'
 
-const vacio = { fecha: hoy(), categoria: 'combustible', descripcion: '', litros: '', monto_usd: '', proveedor: '', comprobante: '', observaciones: '' }
+const vacio = { fecha: hoy(), categoria: 'combustible', descripcion: '', litros: '', precio_litro: '', monto_usd: '', proveedor: '', comprobante: '', observaciones: '' }
 
 export default function CostosCamionPage() {
   const supabase = createClient()
@@ -52,14 +52,19 @@ export default function CostosCamionPage() {
 
   async function guardar() {
     setError(null)
-    if (!form.fecha || !form.categoria || form.monto_usd === '') { setError('Completá fecha, categoría y monto en USD.'); return }
+    const esComb = form.categoria === 'combustible'
+    if (esComb) {
+      if (!form.fecha || !(n(form.litros) > 0) || !(n(form.precio_litro) > 0)) { setError('Completá fecha, litros y precio por litro (USD/L).'); return }
+    } else if (!form.fecha || !form.categoria || form.monto_usd === '') { setError('Completá fecha, categoría y monto en USD.'); return }
+    // En combustible el monto total se calcula solo: litros × precio por litro
+    const montoFinal = esComb ? Math.round(n(form.litros) * n(form.precio_litro) * 100) / 100 : Number(form.monto_usd)
     setSaving(true)
     const payload = {
       fecha: form.fecha,
       categoria: form.categoria,
       descripcion: form.descripcion || null,
       litros: form.categoria === 'combustible' && form.litros ? Number(form.litros) : null,
-      monto_usd: Number(form.monto_usd),
+      monto_usd: montoFinal,
       proveedor: form.proveedor || null,
       comprobante: form.comprobante || null,
       observaciones: form.observaciones || null,
@@ -77,7 +82,9 @@ export default function CostosCamionPage() {
     setEditandoId(c.id)
     setForm({
       fecha: c.fecha, categoria: c.categoria, descripcion: c.descripcion ?? '',
-      litros: c.litros != null ? String(c.litros) : '', monto_usd: String(c.monto_usd),
+      litros: c.litros != null ? String(c.litros) : '',
+      precio_litro: c.litros != null && n(c.litros) > 0 ? String(Math.round((n(c.monto_usd) / n(c.litros)) * 10000) / 10000) : '',
+      monto_usd: String(c.monto_usd),
       proveedor: c.proveedor ?? '', comprobante: c.comprobante ?? '', observaciones: c.observaciones ?? '',
     })
     setError(null); setShowForm(true)
@@ -121,17 +128,28 @@ export default function CostosCamionPage() {
                 {CATEGORIAS_COSTO.map(c => <option key={c.value} value={c.value}>{c.icon} {c.label}</option>)}
               </select>
             </div>
-            <div>
-              <label className={lbl}>Monto (USD) *</label>
-              <input type="number" step="0.01" min="0" value={form.monto_usd} onChange={e => setForm(f => ({ ...f, monto_usd: e.target.value }))} className={inp} />
-            </div>
-            {form.categoria === 'combustible' && (
+            {form.categoria === 'combustible' ? (
+              <>
+                <div>
+                  <label className={lbl}>Litros cargados *</label>
+                  <input type="number" step="0.01" min="0" value={form.litros} onChange={e => setForm(f => ({ ...f, litros: e.target.value }))} className={inp} />
+                </div>
+                <div>
+                  <label className={lbl}>Precio por litro (USD/L) *</label>
+                  <input type="number" step="0.001" min="0" value={form.precio_litro} onChange={e => setForm(f => ({ ...f, precio_litro: e.target.value }))} className={inp} />
+                </div>
+                <div>
+                  <label className={lbl}>Costo total (USD)</label>
+                  <div className={`${inp} bg-campo-50 font-semibold`}>
+                    {n(form.litros) > 0 && n(form.precio_litro) > 0 ? fmtUsd(Math.round(n(form.litros) * n(form.precio_litro) * 100) / 100) : '—'}
+                  </div>
+                  <p className="text-xs text-campo-400 mt-1">Se calcula solo: litros × precio por litro</p>
+                </div>
+              </>
+            ) : (
               <div>
-                <label className={lbl}>Litros</label>
-                <input type="number" step="0.01" min="0" value={form.litros} onChange={e => setForm(f => ({ ...f, litros: e.target.value }))} className={inp} />
-                {n(form.litros) > 0 && n(form.monto_usd) > 0 && (
-                  <p className="text-xs text-campo-500 mt-1">Precio: USD {fmtNum(n(form.monto_usd) / n(form.litros), 2)}/L</p>
-                )}
+                <label className={lbl}>Monto (USD) *</label>
+                <input type="number" step="0.01" min="0" value={form.monto_usd} onChange={e => setForm(f => ({ ...f, monto_usd: e.target.value }))} className={inp} />
               </div>
             )}
             <div className="lg:col-span-2">
