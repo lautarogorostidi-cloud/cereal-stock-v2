@@ -78,6 +78,8 @@ type Fertilizacion = {
   superficie_ha: number | null
   costo_usd_ha: number | null
   costo_servicio_usd_ha: number | null
+  proveedor: string | null
+  observaciones: string | null
 }
 
 type Cosecha = {
@@ -673,6 +675,9 @@ export default function FichaCicloPage() {
                   <th className="text-right px-4 py-2 font-semibold text-campo-700">Sup. (ha)</th>
                   <th className="text-right px-4 py-2 font-semibold text-campo-700">Insumo USD/ha</th>
                   <th className="text-right px-4 py-2 font-semibold text-campo-700">Serv. USD/ha</th>
+                  <th className="text-right px-4 py-2 font-semibold text-campo-700">Total insumos</th>
+                  <th className="text-left px-4 py-2 font-semibold text-campo-700">Proveedor</th>
+                  <th className="text-left px-4 py-2 font-semibold text-campo-700">Observaciones</th>
                   <th className="text-center px-4 py-2 font-semibold text-campo-700">Acciones</th>
                 </tr>
               </thead>
@@ -685,6 +690,9 @@ export default function FichaCicloPage() {
                     <td className="px-4 py-2 text-right text-campo-700">{fmt(f.superficie_ha)}</td>
                     <td className="px-4 py-2 text-right text-campo-700">{fmt(f.costo_usd_ha, 2)}</td>
                     <td className="px-4 py-2 text-right text-campo-700">{fmt(f.costo_servicio_usd_ha, 2)}</td>
+                    <td className="px-4 py-2 text-right font-medium text-campo-900">{fmtUsd(Number(f.cantidad_ha ?? 0) * Number(f.superficie_ha ?? 0) * Number(f.costo_usd_ha ?? 0))}</td>
+                    <td className="px-4 py-2 text-campo-700">{f.proveedor ?? '—'}</td>
+                    <td className="px-4 py-2 text-campo-600 text-xs max-w-xs">{f.observaciones ?? '—'}</td>
                     <td className="px-4 py-2 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <Link href={`/seguimiento/lotes/${ciclo_id}/fertilizaciones?editar=${f.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-lime-700 hover:text-lime-600 font-medium">
