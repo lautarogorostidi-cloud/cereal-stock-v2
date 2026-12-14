@@ -72,6 +72,9 @@ export const fmtFecha = (f: string | null | undefined) => {
 // Desde cuándo se registra el módulo Camión (primer mes con combustible cargado): lo anterior no cuenta.
 export const INICIO_REGISTRO = '2026-01-01'
 
+// Los km de los viajes son solo de ida (cargado). Para el consumo se cuentan ida y vuelta: km recorridos = km de viaje × 2.
+export const FACTOR_IDA_VUELTA = 2
+
 export const hoy = () => new Date().toISOString().split('T')[0]
 
 export const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']

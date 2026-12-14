@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/fetchAll'
 import {
   ViajeCamion, CostoCamion, CATEGORIAS_COSTO, etiquetaCategoria,
-  fmtUsd, fmtNum, fmtFecha, claveMes, claveTrimestre, etiquetaClave, MESES, n, INICIO_REGISTRO,
+  fmtUsd, fmtNum, fmtFecha, FACTOR_IDA_VUELTA, claveMes, claveTrimestre, etiquetaClave, MESES, n, INICIO_REGISTRO,
 } from '@/lib/camion'
 
 type Periodo = 'mes' | 'trimestre' | 'anio' | 'todo' | 'custom'
@@ -86,7 +86,8 @@ export default function RentabilidadCamionPage() {
       ingProp, ingTerc, ingresos, chofer, comb, litros, otros, resultado,
       margen: ingresos > 0 ? (resultado / ingresos) * 100 : 0,
       litrosPorTn: tn > 0 ? litros / tn : 0,
-      litrosPor100km: km > 0 ? (litros / km) * 100 : 0,
+      kmRecorridos: km * FACTOR_IDA_VUELTA,
+      litrosPor100km: km > 0 ? (litros / (km * FACTOR_IDA_VUELTA)) * 100 : 0,
       resPorTn: tn > 0 ? resultado / tn : 0,
     }
   }, [v, c])
@@ -100,7 +101,7 @@ export default function RentabilidadCamionPage() {
     const desdeH = reales.reduce((m, x) => (x.fecha < m ? x.fecha : m), reales[0].fecha)
     const hastaH = viajes.reduce((m, x) => (x.fecha > m ? x.fecha : m), viajes[0].fecha)
     const litrosH = reales.filter(x => x.fecha >= desdeH && x.fecha <= hastaH).reduce((a, x) => a + n(x.litros), 0)
-    const kmH = viajes.filter(x => x.fecha >= desdeH && x.fecha <= hastaH).reduce((a, x) => a + n(x.km), 0)
+    const kmH = viajes.filter(x => x.fecha >= desdeH && x.fecha <= hastaH).reduce((a, x) => a + n(x.km), 0) * FACTOR_IDA_VUELTA
     return kmH > 0 && litrosH > 0 ? { desdeH, hastaH, litrosH, kmH, l100: (litrosH / kmH) * 100 } : null
   }, [costos, viajes])
 
@@ -232,7 +233,7 @@ export default function RentabilidadCamionPage() {
               <div className="text-xs text-campo-500 uppercase tracking-wider">Consumo cada 100 km</div>
               <div className="text-lg font-bold">{r.km > 0 && r.litros > 0 ? `${fmtNum(r.litrosPor100km, 1)} L/100 km` : '—'}</div>
               <div className="text-xs text-campo-400 mt-0.5">
-                {r.km > 0 ? `${fmtNum(r.km, 0)} km de viajes cargados` : 'Sin km en el período'}
+                {r.km > 0 ? `${fmtNum(r.kmRecorridos, 0)} km recorridos (${fmtNum(r.km, 0)} km de viajes × 2, ida y vuelta)` : 'Sin km en el período'}
               </div>
             </div>
             <div>
@@ -244,7 +245,7 @@ export default function RentabilidadCamionPage() {
             </div>
             <div className="col-span-2 text-xs text-campo-400">
               El combustible se carga acumulado y no se asigna a cada viaje; por eso acá se mide contra las toneladas y los km del período.
-              Los km son los de los viajes cargados (no incluyen vueltas en vacío ni desvíos). Para ver cómo rinde, compará períodos largos (trimestre o año).
+              Los km recorridos se calculan como los km de los viajes × 2 (ida y vuelta). Para ver cómo rinde, compará períodos largos (trimestre o año).
             </div>
           </div>
         </div>
