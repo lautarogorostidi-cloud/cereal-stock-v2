@@ -94,4 +94,13 @@ export const MODULOS: Modulo[] = [
     color: 'border-lime-400 bg-lime-500/20 hover:bg-lime-500/30',
     badgeColor: 'bg-lime-400 text-lime-950 font-semibold',
   },
+  {
+    href: '/facturas',
+    icon: '🧾',
+    titulo: 'Facturas y pagos',
+    descripcion: 'Facturas que nos emiten los proveedores: vencimientos, pagos parciales o totales, comprobantes y saldo pendiente',
+    activo: true,
+    color: 'border-lime-400 bg-lime-500/20 hover:bg-lime-500/30',
+    badgeColor: 'bg-lime-400 text-lime-950 font-semibold',
+  },
 ]
