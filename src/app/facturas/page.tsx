@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/fetchAll'
 import {
-  FacturaEstado, Moneda, n, fmtMonto, fmtFecha, hoyLocal, etiquetaCategoria, estadoVisual, etiquetaMes, MESES,
+  FacturaEstado, Moneda, n, fmtMonto, fmtFecha, hoyLocal, etiquetaCategoria, estadoVisual, etiquetaMes, MESES, borrarComprobante,
 } from '@/lib/facturas'
 
 type Periodo = 'mes' | 'trimestre' | 'anio' | 'todo' | 'custom'
@@ -77,6 +77,19 @@ export default function FacturasPage() {
     cargar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+
+  async function eliminarFactura(f: FacturaEstado) {
+    const aviso = f.cant_pagos > 0
+      ? `La factura ${f.numero} de ${f.proveedor} tiene ${f.cant_pagos} pago(s) cargado(s). Si la eliminás se borran también esos pagos y sus comprobantes. No se puede deshacer. ¿Eliminar igual?`
+      : `¿Eliminar definitivamente la factura ${f.numero} de ${f.proveedor}? No se puede deshacer.`
+    if (!confirm(aviso)) return
+    const { data: pagos } = await supabase.from('pagos_factura').select('comprobante_path').eq('factura_id', f.id)
+    const { error } = await supabase.from('facturas_proveedor').delete().eq('id', f.id)
+    if (error) { alert(error.message); return }
+    for (const p of (pagos ?? []) as { comprobante_path: string | null }[]) await borrarComprobante(supabase, p.comprobante_path)
+    setFacturas(prev => prev.filter(x => x.id !== f.id))
+  }
 
   const anios = useMemo(() => {
     const s = new Set<number>([ahora.getFullYear()])
@@ -341,10 +354,16 @@ export default function FacturasPage() {
                       </td>
                       <td className="px-4 py-2"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ev.cls}`}>{ev.label}</span></td>
                       <td className="px-4 py-2 text-right whitespace-nowrap">
-                        {(f.estado === 'pendiente' || f.estado === 'parcial') && (
-                          <Link href={`/facturas/${f.id}?pagar=1`} onClick={e => e.stopPropagation()}
-                            className="text-xs font-medium text-sky-700 hover:text-sky-900 border border-sky-200 rounded px-2 py-1">Registrar pago</Link>
-                        )}
+                        <div className="flex items-center justify-end gap-1.5">
+                          {(f.estado === 'pendiente' || f.estado === 'parcial') && (
+                            <Link href={`/facturas/${f.id}?pagar=1`} onClick={(e: MouseEvent) => e.stopPropagation()}
+                              className="text-xs font-medium text-sky-700 hover:text-sky-900 border border-sky-200 rounded px-2 py-1">Registrar pago</Link>
+                          )}
+                          <Link href={`/facturas/${f.id}/editar`} onClick={(e: MouseEvent) => e.stopPropagation()}
+                            className="text-xs font-medium text-campo-700 hover:text-campo-900 border border-campo-200 rounded px-2 py-1">Editar</Link>
+                          <button onClick={(e: MouseEvent) => { e.stopPropagation(); eliminarFactura(f) }}
+                            className="text-xs font-medium text-red-700 hover:text-red-900 border border-red-200 rounded px-2 py-1">Eliminar</button>
+                        </div>
                       </td>
                     </tr>
                   )

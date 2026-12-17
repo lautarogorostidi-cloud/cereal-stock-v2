@@ -141,10 +141,14 @@ export default function DetalleFacturaPage() {
 
   async function eliminarFactura() {
     if (!f) return
-    if (f.cant_pagos > 0) { alert('No se puede eliminar una factura que tiene pagos. Podés anularla.'); return }
-    if (!confirm(`¿Eliminar definitivamente la factura ${f.numero} de ${f.proveedor}? No se puede deshacer.`)) return
+    const aviso = f.cant_pagos > 0
+      ? `Esta factura tiene ${f.cant_pagos} pago(s) cargado(s). Si la eliminás se borran también esos pagos y sus comprobantes. No se puede deshacer. ¿Eliminar igual?`
+      : `¿Eliminar definitivamente la factura ${f.numero} de ${f.proveedor}? No se puede deshacer.`
+    if (!confirm(aviso)) return
+    const paths = pagos.map(p => p.comprobante_path)
     const { error } = await supabase.from('facturas_proveedor').delete().eq('id', f.id)
     if (error) { alert(error.message); return }
+    for (const path of paths) await borrarComprobante(supabase, path)
     router.push('/facturas')
   }
 
@@ -217,7 +221,7 @@ export default function DetalleFacturaPage() {
             {abierta && !showPago && <button onClick={() => abrirPago(f)} className="bg-sky-700 hover:bg-sky-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Registrar pago</button>}
             <Link href={`/facturas/${f.id}/editar`} className="bg-white border border-campo-200 text-campo-700 hover:bg-campo-50 text-sm font-medium px-4 py-2 rounded-lg">Editar</Link>
             <button onClick={() => cambiarAnulada(!f.anulada)} className="bg-white border border-campo-200 text-campo-700 hover:bg-campo-50 text-sm font-medium px-4 py-2 rounded-lg">{f.anulada ? 'Reactivar' : 'Anular'}</button>
-            {f.cant_pagos === 0 && <button onClick={eliminarFactura} className="bg-white border border-red-200 text-red-700 hover:bg-red-50 text-sm font-medium px-4 py-2 rounded-lg">Eliminar</button>}
+            <button onClick={eliminarFactura} className="bg-white border border-red-200 text-red-700 hover:bg-red-50 text-sm font-medium px-4 py-2 rounded-lg">Eliminar</button>
           </div>
         </div>
       </div>
